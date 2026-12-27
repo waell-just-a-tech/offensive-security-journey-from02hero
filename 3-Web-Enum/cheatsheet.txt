@@ -1,0 +1,176 @@
+whois <domain>
+# Retrieves domain registration information such as registrar, creation dates, and name servers.
+
+dig <domain>
+# Performs a basic DNS lookup for the domain.
+
+dig A <domain>
+# Queries the IPv4 address of the domain.
+
+dig AAAA <domain>
+# Queries the IPv6 address of the domain.
+
+dig MX <domain>
+# Identifies the mail servers responsible for the domain.
+
+dig NS <domain>
+# Identifies the authoritative DNS name servers.
+
+dig TXT <domain>
+# Retrieves TXT records such as SPF, DMARC, and third-party verification records.
+
+dig SOA <domain>
+# Retrieves Start of Authority information such as primary DNS server and zone metadata.
+
+dig SRV <domain>
+# Queries service records that reveal hostnames and ports for specific services.
+
+dig PTR <IP>
+# Performs a reverse DNS lookup from an IP address to a hostname.
+
+dig ANY <domain>
+# Requests multiple DNS record types at once; may return limited results on modern resolvers.
+
+nslookup <domain>
+# Performs a simple DNS lookup and is useful for quick A/AAAA/MX checks.
+
+host <domain>
+# Performs a concise DNS lookup for the target domain.
+
+dig axfr @<nameserver> <domain>
+# Attempts a DNS zone transfer and may reveal the entire DNS zone if misconfigured.
+
+dnsenum --enum <domain> -f <wordlist> -r
+# Enumerates DNS information and brute-forces subdomains recursively.
+
+dnsrecon -d <domain>
+# Performs DNS reconnaissance using multiple enumeration techniques.
+
+fierce --domain <domain>
+# Discovers subdomains and related DNS infrastructure with wildcard detection.
+
+amass enum -d <domain>
+# Performs extensive subdomain enumeration using multiple passive and active sources.
+
+assetfinder <domain>
+# Quickly discovers subdomains and related assets from public sources.
+
+curl -s "https://crt.sh/?q=<domain>&output=json" | jq .
+# Retrieves Certificate Transparency data and formats the JSON output.
+
+curl -s "https://crt.sh/?q=<domain>&output=json" | jq -r '.[].name_value' | sort -u
+# Extracts unique hostnames/subdomains from Certificate Transparency logs.
+
+curl -s "https://crt.sh/?q=%25.<domain>&output=json" | jq -r '.[].name_value' | sort -u
+# Searches CT logs for certificates containing subdomains of the target domain.
+
+gobuster vhost -u http://<target> -w <wordlist> --append-domain
+# Brute-forces virtual hosts by modifying the HTTP Host header.
+
+gobuster vhost -u https://<target> -w <wordlist> --append-domain -k
+# Performs HTTPS virtual-host enumeration while ignoring TLS certificate errors.
+
+curl -I <url>
+# Retrieves HTTP response headers for basic web-server fingerprinting.
+
+curl -I -L <url>
+# Retrieves headers while following redirects to fingerprint every redirect target.
+
+curl -s <url>
+# Retrieves the HTML source of the target page.
+
+curl -s <url> | grep -iE 'server|powered|generator'
+# Searches HTML output for common technology and server-identification clues.
+
+whatweb <url>
+# Fingerprints the technologies, frameworks, CMS, servers, and libraries used by a website.
+
+wafw00f <domain>
+# Detects and identifies the Web Application Firewall protecting the target.
+
+nikto -h <domain> -Tuning b
+# Performs focused web-server fingerprinting and software-identification checks.
+
+curl -s <url>/robots.txt
+# Retrieves robots.txt and reveals paths that search-engine crawlers are instructed not to visit.
+
+curl -s <url>/sitemap.xml
+# Retrieves the site's XML sitemap and can reveal indexed URLs and site structure.
+
+curl -s <url>/.well-known/security.txt
+# Retrieves security.txt and may reveal vulnerability-reporting contacts and policies.
+
+curl -s <url>/.well-known/openid-configuration
+# Retrieves OpenID Connect metadata including authorization, token, userinfo, and JWKS endpoints.
+
+curl -s <url>/.well-known/assetlinks.json
+# Retrieves Android App Links association information.
+
+curl -s <url>/.well-known/mta-sts.txt
+# Retrieves the domain's SMTP MTA-STS policy.
+
+python3 ReconSpider.py <url>
+# Crawls the website and extracts links, emails, JavaScript files, forms, external files, images, and comments.
+
+waybackurls <domain>
+# Retrieves URLs historically collected by the Wayback Machine.
+
+katana -u https://example.com -d 3 -jc
+# for crawling and spidring 
+
+gau <domain>
+# Retrieves known URLs for the domain from multiple public sources including web archives.
+
+site:<domain> filetype:pdf
+# Searches indexed PDF files belonging to the target domain.
+
+site:<domain> inurl:login
+# Searches for indexed login pages belonging to the target domain.
+
+site:<domain> inurl:admin
+# Searches for indexed administrative pages.
+
+site:<domain> filetype:sql
+# Searches for indexed SQL database files.
+
+site:<domain> inurl:backup
+# Searches for indexed URLs containing backup-related paths.
+
+site:<domain> inurl:config.php
+# Searches for indexed PHP configuration files.
+
+site:<domain> (ext:conf OR ext:cnf)
+# Searches for indexed configuration files.
+
+site:<domain> intitle:"index of"
+# Searches for potentially exposed directory listings.
+
+git clone https://github.com/thewhiteh4t/FinalRecon.git
+# Downloads the FinalRecon reconnaissance framework.
+
+cd FinalRecon && pip3 install -r requirements.txt
+# Installs FinalRecon's Python dependencies.
+
+./finalrecon.py --headers --whois --url <url>
+# Performs HTTP-header and WHOIS reconnaissance.
+
+./finalrecon.py --sslinfo --url <url>
+# Retrieves SSL/TLS certificate and configuration information.
+
+./finalrecon.py --dns --url <url>
+# Performs DNS enumeration.
+
+./finalrecon.py --sub --url <url>
+# Performs subdomain enumeration using multiple public sources.
+
+./finalrecon.py --crawl --url <url>
+# Crawls the target website and extracts discovered resources.
+
+./finalrecon.py --dir --url <url>
+# Performs directory enumeration against the target.
+
+./finalrecon.py --wayback --url <url>
+# Retrieves historical URLs from the Wayback Machine.
+
+./finalrecon.py --full --url <url>
+# Runs the complete FinalRecon reconnaissance workflow.
