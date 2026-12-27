@@ -4,9 +4,9 @@ From 0 to hero, my offensive security journey. CPTS, CWES attack modules: notes,
 
 # Offensive Security Journey — From 0 to Hero
 
-My personal knowledge base from the offensive security path: **CPTS**, **CWES**, and the attack modules I've completed .
+My personal knowledge base from the offensive security path : CPTS,CWES , and the attack modules I've completed.
 
-This repo is a living collection of : notes, cheatsheets, PDFs, and HTML walkthroughs , organized module by module. It's not a full dump of every course module , It's not a full dump of every course module, just the modules I felt needed a cheatsheet or quick reference.
+This repo is a living collection of notes, cheatsheets, PDFs, and HTML walkthroughs , organized module by module. It's not a full dump of every course module , just the modules I felt needed a cheatsheet or quick reference.
 
 **What's inside**
 - Majority of CPTS & CWES offensive modules
