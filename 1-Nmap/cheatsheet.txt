@@ -1,0 +1,77 @@
+nmap -sn -oA tnet 10.129.2.0/24
+# Host discovery, no port scan
+
+nmap -sn -iL hosts.lst
+# Scan targets from a file
+
+nmap -PE --disable-arp-ping -sn <target>
+# Force ICMP Echo discovery and skip ARP ping
+
+sudo nmap -sS <target>
+# Default TCP SYN scan
+
+nmap -sT <target>
+# Full TCP Connect scan
+
+sudo nmap -p- <target>
+# Scan all 65535 TCP ports
+
+nmap -F <target>
+# Fast scan of the top 100 ports
+
+sudo nmap -sU -F <target>
+# UDP scan of the top 100 ports
+
+nmap -sV <target>
+# Detect service and version
+
+sudo nmap -O <target>
+# Detect operating system
+
+nmap -sC <target>
+# Run default NSE scripts
+
+sudo nmap -A <target>
+# Aggressive scan: version, OS, scripts and traceroute
+
+nmap --script vuln <target>
+# Run vulnerability NSE scripts
+
+nmap --script banner,smtp-commands -p25 <target>
+# Run specific NSE scripts against port 25
+
+nmap -oA scanname <target>
+# Save output as normal, XML and grepable files
+
+xsltproc scan.xml -o scan.html
+# Convert Nmap XML output to HTML
+
+nmap -Pn -n --packet-trace <target>
+# Skip host discovery, skip DNS resolution and show packets
+
+sudo nmap -sA <target>
+# ACK scan for firewall/filter mapping
+
+sudo nmap -D RND:5 <target>
+# Use five random decoy IP addresses
+
+sudo nmap -S <spoofed_ip> -e tun0 <target>
+# Spoof source IP and use tun0 interface
+
+sudo nmap --source-port 53 <target>
+# Use TCP source port 53
+
+nmap -T4 <target>
+# Use timing template T4
+
+nmap --initial-rtt-timeout 50ms --max-rtt-timeout 100ms <target>
+# Tune RTT timeout values
+
+nmap --max-retries 0 <target>
+# Disable retries to increase scan speed
+
+nmap --min-rate 300 <target>
+# Send at least 300 packets per second
+
+nmap --stats-every=5s <target>
+# Show scan progress every 5 seconds
