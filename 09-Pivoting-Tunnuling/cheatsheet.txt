@@ -38,7 +38,7 @@ ssh -D 9050 ubuntu@10.129.202.64
 # destination the pivot can reach, not just one fixed port.
 
 tail -4 /etc/proxychains.conf
-# meanwile
+# meanwhile
 # defaults set to "tor"
 socks4  127.0.0.1 9050
 # Points proxychains at the SOCKS port opened above.
