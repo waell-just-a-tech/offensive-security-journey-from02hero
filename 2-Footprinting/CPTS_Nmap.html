@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CPTS Module 03 — Nmap Network Enumeration</title>
+<style>
+:root{
+  --bg:#0a0e14; --panel:#111722; --panel2:#141b26; --border:#22303f;
+  --green:#9fef00; --green-dim:#5c7a17; --white:#e6edf3; --grey:#8b95a1;
+  --red:#ff5c5c; --orange:#ffb454; --blue:#58a6ff;
+}
+*{box-sizing:border-box;}
+body{
+  background:var(--bg); color:var(--white); margin:0; padding:0;
+  font-family:'Segoe UI',Arial,sans-serif; line-height:1.6;
+}
+.page{max-width:980px;margin:0 auto;padding:40px 28px 80px;}
+h1,h2,h3,h4{font-family:'Consolas','Menlo',monospace; color:var(--white); letter-spacing:.3px;}
+a{color:var(--green);}
+code{font-family:'Consolas','Menlo',monospace; background:#1a2230; color:var(--green); padding:1px 5px; border-radius:3px; font-size:0.92em;}
+
+/* cover */
+.cover{text-align:center; padding:90px 20px 60px; border-bottom:2px solid var(--green); margin-bottom:10px;}
+.cover-badge{display:inline-block; color:var(--bg); background:var(--green); font-family:'Consolas',monospace; font-weight:bold; padding:6px 16px; border-radius:3px; letter-spacing:2px; font-size:13px;}
+.cover-title{font-size:42px; margin:26px 0 10px; color:var(--white); letter-spacing:1px;}
+.cover-sub{color:var(--grey); font-size:16px; margin-bottom:40px;}
+.cover-meta{display:flex; flex-direction:column; gap:10px; max-width:560px; margin:0 auto; text-align:left;}
+.cover-meta div{border-left:3px solid var(--green-dim); padding:6px 14px; font-size:14px; color:var(--white);}
+.cover-meta span{display:block; color:var(--green); font-family:'Consolas',monospace; font-size:11px; letter-spacing:1.5px; margin-bottom:2px; text-transform:uppercase;}
+
+/* toc */
+.toc{padding:30px 0 10px;}
+.toc h2{color:var(--green); font-size:14px; letter-spacing:3px; text-transform:uppercase; border-bottom:1px solid var(--border); padding-bottom:10px;}
+.toc-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:16px;}
+.toc-item{display:flex; align-items:center; gap:12px; background:var(--panel); border:1px solid var(--border); border-radius:6px; padding:12px 14px; text-decoration:none; color:var(--white); font-size:14px; transition:.15s;}
+.toc-item:hover{border-color:var(--green);}
+.toc-num{color:var(--green); font-family:'Consolas',monospace; font-weight:bold; font-size:13px;}
+
+/* section */
+.module{padding:46px 0; border-top:1px solid var(--border);}
+.module h2{font-size:24px; display:flex; align-items:center; gap:14px; margin-bottom:18px;}
+.tag{background:var(--green); color:var(--bg); font-size:13px; padding:4px 10px; border-radius:4px; font-weight:bold;}
+.module h3{color:var(--green); font-size:17px; margin-top:34px; border-left:3px solid var(--green); padding-left:10px;}
+.module h4{color:var(--white); font-size:14px; margin-bottom:8px;}
+.sim-heading{color:var(--blue) !important; border-left-color:var(--blue) !important;}
+p{color:#c8d1dc; font-size:15px;}
+ul{color:#c8d1dc; font-size:15px; padding-left:20px;}
+li{margin-bottom:4px;}
+
+.two-col{display:grid; grid-template-columns:1fr 1fr; gap:24px; margin:18px 0;}
+.grid-3{display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px; margin:18px 0;}
+.card{background:var(--panel); border:1px solid var(--border); border-radius:8px; padding:16px 18px;}
+.small{font-size:13px; color:var(--grey);}
+
+pre.code{background:#0d1117; border:1px solid var(--border); border-left:3px solid var(--green); border-radius:6px; padding:13px 16px; overflow-x:auto; margin:10px 0;}
+pre.code code{background:none; padding:0; color:var(--white); font-size:13.5px;}
+pre.code .usr{color:var(--green);} pre.code .path{color:var(--blue);} pre.code .dollar{color:var(--grey);}
+pre.output{background:#0a0e14; border:1px solid var(--border); border-radius:6px; padding:13px 16px; overflow-x:auto; margin:6px 0 16px; color:#9fb0c3; font-size:13px;}
+pre.output code{background:none; padding:0; color:inherit;}
+
+.opts{width:100%; border-collapse:collapse; margin:12px 0 20px; font-size:13.5px;}
+.opts th{text-align:left; color:var(--green); font-family:'Consolas',monospace; font-size:12px; text-transform:uppercase; letter-spacing:1px; border-bottom:1px solid var(--border); padding:8px 10px;}
+.opts td{padding:8px 10px; border-bottom:1px solid #1a2230; color:#c8d1dc; vertical-align:top;}
+.opts td.flag{font-family:'Consolas',monospace; color:var(--green); white-space:nowrap;}
+
+.states{width:100%; border-collapse:collapse; margin:14px 0 24px; font-size:14px;}
+.states td, .states th{padding:10px 12px; border-bottom:1px solid var(--border); text-align:left; vertical-align:top;}
+.states th{color:var(--green); font-family:'Consolas',monospace; font-size:12px; text-transform:uppercase;}
+.states td.flag{font-family:'Consolas',monospace; color:var(--blue); white-space:nowrap;}
+.states.compact td{font-size:13px; padding:7px 10px;}
+.s-open{color:var(--green); font-family:'Consolas',monospace; font-weight:bold;}
+.s-closed{color:var(--red); font-family:'Consolas',monospace; font-weight:bold;}
+.s-filtered{color:var(--orange); font-family:'Consolas',monospace; font-weight:bold;}
+.s-unfiltered{color:var(--blue); font-family:'Consolas',monospace; font-weight:bold;}
+
+.cheat{width:100%; border-collapse:collapse; margin:14px 0; font-size:14px;}
+.cheat td{padding:9px 12px; border-bottom:1px solid #1a2230;}
+.cheat td:first-child{color:#c8d1dc; width:40%;}
+.cheat td code{white-space:nowrap;}
+.cheat tr:hover{background:#131a24;}
+
+.callout{display:flex; gap:12px; background:var(--panel2); border-radius:6px; padding:12px 16px; margin:16px 0; font-size:14px; color:#c8d1dc; border-left:3px solid var(--grey);}
+.callout-icon{font-size:16px; flex-shrink:0;}
+.callout.tip{border-left-color:var(--green);} .callout.tip .callout-icon{color:var(--green);}
+.callout.warn{border-left-color:var(--orange);} .callout.warn .callout-icon{color:var(--orange);}
+.callout.note{border-left-color:var(--blue);} .callout.note .callout-icon{color:var(--blue);}
+
+.pill{font-family:'Consolas',monospace; font-size:12px; padding:2px 8px; border-radius:10px; font-weight:bold;}
+.pill.green{background:rgba(159,239,0,.15); color:var(--green);}
+.pill.red{background:rgba(255,92,92,.15); color:var(--red);}
+.pill.orange{background:rgba(255,180,84,.15); color:var(--orange);}
+
+.diagram{margin:18px 0; border-radius:10px; overflow:hidden; box-shadow:0 0 0 1px var(--border);}
+.diagram svg{display:block; width:100%; height:auto;}
+.diagram-grid{display:grid; grid-template-columns:1fr 1fr; gap:16px; margin:18px 0;}
+
+.timing-bar{display:flex; gap:4px; margin:16px 0;}
+.t-step{flex:1; text-align:center; background:var(--panel); border:1px solid var(--border); border-radius:6px; padding:10px 4px; font-family:'Consolas',monospace;}
+.t-step b{display:block; color:var(--green); font-size:18px;}
+.t-step span{font-size:10px; color:var(--grey); text-transform:uppercase;}
+.t-default{border-color:var(--green);}
+
+.flow{display:flex; flex-direction:column; align-items:center; margin:20px 0;}
+.flow-step{background:var(--panel); border:1px solid var(--green); border-radius:6px; padding:10px 24px; font-family:'Consolas',monospace; color:var(--white);}
+.flow-arrow{color:var(--green); font-size:20px; margin:4px 0;}
+.flow-branch{display:grid; grid-template-columns:1fr 1fr; gap:10px; width:100%; max-width:640px;}
+.flow-opt{border-radius:6px; padding:10px 14px; font-size:13.5px; font-family:'Consolas',monospace;}
+.flow-opt.green{background:rgba(159,239,0,.1); border:1px solid var(--green); color:var(--green);}
+.flow-opt.red{background:rgba(255,92,92,.1); border:1px solid var(--red); color:var(--red);}
+.flow-opt.orange{background:rgba(255,180,84,.1); border:1px solid var(--orange); color:var(--orange);}
+
+footer{text-align:center; padding:40px 20px; color:var(--grey); font-size:12px; border-top:1px solid var(--border); font-family:'Consolas',monospace;}
+
+@media print{
+  body{background:#0a0e14 !important; -webkit-print-color-adjust:exact; print-color-adjust:exact;}
+  .module{page-break-inside:avoid;}
+  .diagram{page-break-inside:avoid;}
+}
+@media (max-width:700px){
+  .two-col,.grid-3,.diagram-grid,.toc-grid,.flow-branch{grid-template-columns:1fr;}
+  .cover-title{font-size:28px;}
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+<section class="cover">
+  <div class="cover-badge">CPTS &middot; MODULE 03</div>
+  <h1 class="cover-title">NETWORK ENUMERATION<br>WITH NMAP</h1>
+  <p class="cover-sub">Field Reference, Cheat Sheet &amp; Attack Simulation Guide</p>
+  <div class="cover-meta">
+    <div><span>Track</span>Certified Penetration Testing Specialist</div>
+    <div><span>Focus</span>Host Discovery &middot; Port Scanning &middot; NSE &middot; Firewall/IDS Evasion</div>
+    <div><span>Format</span>Cheat Sheet + Deep-Dive + Packet-Flow Simulations</div>
+  </div>
+</section>
+<section class="toc"><h2>Contents</h2><div class="toc-grid"><a class="toc-item" href="#s01"><span class="toc-num">01</span><span>Enumeration Mindset</span></a><a class="toc-item" href="#s02"><span class="toc-num">02</span><span>Introduction to Nmap</span></a><a class="toc-item" href="#s03"><span class="toc-num">03</span><span>Host Discovery</span></a><a class="toc-item" href="#s04"><span class="toc-num">04</span><span>Host &amp; Port Scanning</span></a><a class="toc-item" href="#s05"><span class="toc-num">05</span><span>Saving Results</span></a><a class="toc-item" href="#s06"><span class="toc-num">06</span><span>Service Enumeration &amp; Banner Grabbing</span></a><a class="toc-item" href="#s07"><span class="toc-num">07</span><span>Nmap Scripting Engine (NSE)</span></a><a class="toc-item" href="#s08"><span class="toc-num">08</span><span>Performance &amp; Timing</span></a><a class="toc-item" href="#s09"><span class="toc-num">09</span><span>Firewall &amp; IDS/IPS Evasion</span></a><a class="toc-item" href="#s10"><span class="toc-num">10</span><span>Master Cheat Sheet</span></a></div></section>
+<section class="module" id="s01">
+<h2><span class="tag">01</span> Enumeration Mindset</h2>
+
+<p>Enumeration isn't about running more tools — it's about understanding what the tools give you well enough to act on it. Most people who get "stuck" haven't exhausted their toolset; they don't know how to interact with the service they're staring at or which detail actually matters.</p>
+
+<div class="two-col">
+  <div>
+    <h4>What we're really looking for</h4>
+    <ul>
+      <li>Functions / resources that let us interact with the target or reveal more info</li>
+      <li>Information that leads to even more useful information (the chain matters)</li>
+    </ul>
+  </div>
+  <div>
+    <h4>Why manual enumeration still matters</h4>
+    <ul>
+      <li>Automated tools use timeouts — a slow/edge-case response gets marked closed/filtered/unknown and silently skipped</li>
+      <li>A port Nmap doesn't show you can still be your way in</li>
+      <li>Tools are tools. Knowledge of the protocol is what turns output into an attack path</li>
+    </ul>
+  </div>
+</div>
+<div class="callout tip"><span class="callout-icon">✦</span><div>Analogy from the module: “in the living room” vs “in the living room, white shelf, third drawer.” Vague info costs time. Enumeration is about getting to that second level of specificity for every service you touch.</div></div></section>
+<section class="module" id="s02">
+<h2><span class="tag">02</span> Introduction to Nmap</h2>
+
+<p><strong>Nmap</strong> (Network Mapper) is an open-source network analysis / security auditing tool (C, C++, Python, Lua) that discovers live hosts, open ports, running services + versions, OS fingerprints, and packet-filter/firewall/IDS behavior — using raw packets it crafts itself.</p>
+
+<div class="grid-3">
+  <div class="card"><h4>Use Cases</h4><ul><li>Network security auditing</li><li>Penetration test simulation</li><li>Firewall / IDS config checks</li><li>Network mapping</li><li>Vulnerability assessment</li></ul></div>
+  <div class="card"><h4>Architecture (5 pillars)</h4><ul><li>Host discovery</li><li>Port scanning</li><li>Service enumeration &amp; detection</li><li>OS detection</li><li>NSE (scriptable interaction)</li></ul></div>
+  <div class="card"><h4>Core Syntax</h4><pre class="code"><code><span class="usr">waell@htb</span><span class="path">[/htb]</span><span class="dollar">$</span> nmap &lt;scan types&gt; &lt;options&gt; &lt;target&gt;</code></pre></div>
+</div>
+
+<h3>Scan Techniques (from <code>nmap --help</code>)</h3>
+<pre class="output"><code>SCAN TECHNIQUES:
+  -sS/sT/sA/sW/sM: TCP SYN/Connect()/ACK/Window/Maimon scans
+  -sU: UDP Scan
+  -sN/sF/sX: TCP Null, FIN, and Xmas scans
+  --scanflags &lt;flags&gt;: Customize TCP scan flags
+  -sI &lt;zombie host[:probeport]&gt;: Idle scan
+  -sY/sZ: SCTP INIT/COOKIE-ECHO scans
+  -sO: IP protocol scan
+  -b &lt;FTP relay host&gt;: FTP bounce scan</code></pre>
+
+<h3>TCP-SYN Scan (<code>-sS</code>) — the default</h3>
+<p>Default when run as <strong>root</strong> (needs raw-socket permissions to craft packets). Sends a single SYN and never completes the handshake &mdash; several thousand ports/sec possible.</p>
+<ul>
+  <li><span class="pill green">SYN/ACK back</span> &rarr; port is <strong>open</strong></li>
+  <li><span class="pill red">RST back</span> &rarr; port is <strong>closed</strong></li>
+  <li><span class="pill orange">no reply</span> &rarr; port is <strong>filtered</strong> (firewall may be dropping it)</li>
+</ul>
+<pre class="code"><code><span class="usr">waell@htb</span><span class="path">[/htb]</span><span class="dollar">$</span> sudo nmap -sS localhost</code></pre><pre class="output"><code>Starting Nmap 7.80 ( https://nmap.org ) at 2020-06-11 22:50 UTC
+Nmap scan report for localhost (127.0.0.1)
+Host is up (0.000010s latency).
+Not shown: 996 closed ports
+PORT     STATE SERVICE
+22/tcp   open  ssh
+80/tcp   open  http
+5432/tcp open  postgresql
+5901/tcp open  vnc-1
+
+Nmap done: 1 IP address (1 host up) scanned in 0.18 seconds</code></pre>
+</section>
+
+<section class="module" id="s03">
+<h2><span class="tag">03</span> Host Discovery</h2>
+<p>Before scanning ports, find out who's actually alive on the network. ICMP echo requests are the most reliable general-purpose method — but on the local L2 segment, Nmap prefers ARP (it's more reliable and doesn't get firewalled).</p>
+<div class="callout note"><span class="callout-icon">ℹ</span><div>Always save every scan (<code>-oA</code>). You'll want it for comparison, documentation, and reporting later — different tools/timings can produce different results.</div></div>
+
+<h3>Scan a network range</h3>
+<pre class="code"><code><span class="usr">waell@htb</span><span class="path">[/htb]</span><span class="dollar">$</span> sudo nmap 10.129.2.0/24 -sn -oA tnet | grep for | cut -d&quot; &quot; -f5</code></pre><pre class="output"><code>10.129.2.4
+10.129.2.10
+10.129.2.11
+10.129.2.18
+10.129.2.19
+10.129.2.20
+10.129.2.28</code></pre><table class='opts'><thead><tr><th>Option</th><th>Description</th></tr></thead><tbody><tr><td class='flag'>10.129.2.0/24</td><td>Target network range.</td></tr><tr><td class='flag'>-sn</td><td>Disables port scanning.</td></tr><tr><td class='flag'>-oA tnet</td><td>Stores results in all formats, filename &#x27;tnet&#x27;.</td></tr></tbody></table>
+
+<div class="two-col">
+<div>
+<h3>Scan an IP list</h3>
+<pre class="code"><code><span class="usr">waell@htb</span><span class="path">[/htb]</span><span class="dollar">$</span> cat hosts.lst</code></pre><pre class="output"><code>10.129.2.4
+10.129.2.10
+10.129.2.11
+10.129.2.18
+10.129.2.19
+10.129.2.20
+10.129.2.28</code></pre><pre class="code"><code><span class="usr">waell@htb</span><span class="path">[/htb]</span><span class="dollar">$</span> sudo nmap -sn -oA tnet -iL hosts.lst | grep for | cut -d&quot; &quot; -f5</code></pre><pre class="output"><code>10.129.2.18
+10.129.2.19
+10.129.2.20</code></pre><table class='opts'><thead><tr><th>Option</th><th>Description</th></tr></thead><tbody><tr><td class='flag'>-iL</td><td>Reads targets from the given list file.</td></tr></tbody></table>
+</div>
+<div>
+<h3>Scan multiple / ranged IPs</h3>
+<pre class="code"><code><span class="usr">waell@htb</span><span class="path">[/htb]</span><span class="dollar">$</span> sudo nmap -sn -oA tnet 10.129.2.18 10.129.2.19 10.129.2.20</code></pre><pre class="code"><code><span class="usr">waell@htb</span><span class="path">[/htb]</span><span class="dollar">$</span> sudo nmap -sn -oA tnet 10.129.2.18-20</code></pre><div class="callout warn"><span class="callout-icon">⚠</span><div>Only 3 of 7 hosts answered above &mdash; the rest may simply be firewalling ICMP echo, not actually down.</div></div>
+</div>
+</div>
+
+<h3>Single host: ARP ping vs ICMP echo</h3>
+<p>Disabling port scan (<code>-sn</code>) auto-triggers an ICMP echo (<code>-PE</code>) <strong>after</strong> Nmap already tried ARP first (on-segment) and got a reply — the ARP step happens even if you didn't ask for it.</p>
+
+
+<div class="two-col">
+<div>
+<h4>Default (ARP wins silently)</h4>
+<pre class="code"><code><span class="usr">waell@htb</span><span class="path">[/htb]</span><span class="dollar">$</span> sudo nmap 10.129.2.18 -sn -oA host -PE --packet-trace</code></pre><pre class="output"><code>SENT (0.0074s) ARP who-has 10.129.2.18 tell 10.10.14.2
+RCVD (0.0309s) ARP reply 10.129.2.18 is-at DE:AD:00:00:BE:EF
+Host is up (0.023s latency).</code></pre><div class="callout note"><span class="callout-icon">ℹ</span><div>Use <code>--reason</code> to see WHY Nmap thinks a host is up: 'received arp-response'.</div></div>
+</div>
+<div>
+<h4>Force pure ICMP echo</h4>
+<pre class="code"><code><span class="usr">waell@htb</span><span class="path">[/htb]</span><span class="dollar">$</span> sudo nmap 10.129.2.18 -sn -oA host -PE --packet-trace --disable-arp-ping</code></pre><pre class="output"><code>SENT (0.0107s) ICMP Echo request (type=8/code=0)
+RCVD (0.0152s) ICMP Echo reply (type=0/code=0)
+Host is up (0.086s latency).</code></pre>
+</div>
+</div>
+<table class='opts'><thead><tr><th>Option</th><th>Description</th></tr></thead><tbody><tr><td class='flag'>-sn</td><td>Disables port scanning (host-discovery only).</td></tr><tr><td class='flag'>-PE</td><td>Forces ICMP Echo Request ping.</td></tr><tr><td class='flag'>--packet-trace</td><td>Shows every packet sent/received.</td></tr><tr><td class='flag'>--reason</td><td>Explains why Nmap classified the host/port that way.</td></tr><tr><td class='flag'>--disable-arp-ping</td><td>Turns off the automatic ARP ping (forces the fallback method).</td></tr></tbody></table></section>
+<section class="module" id="s04">
+<h2><span class="tag">04</span> Host &amp; Port Scanning</h2>
+
+<h3>The 6 possible port states</h3>
+<table class="states">
+<thead><tr><th>State</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td class="s-open">open</td><td>Connection established — TCP connect, UDP datagram accepted, or SCTP association.</td></tr>
+<tr><td class="s-closed">closed</td><td>Port responded with RST. Reachable, nothing listening. Also usable for host-alive checks.</td></tr>
+<tr><td class="s-filtered">filtered</td><td>No usable response, or an error code — Nmap can't tell open vs closed.</td></tr>
+<tr><td class="s-unfiltered">unfiltered</td><td>ACK scan only — reachable, but open/closed can't be determined.</td></tr>
+<tr><td class="s-filtered">open&#124;filtered</td><td>No response at all — likely a firewall/packet filter silently eating it.</td></tr>
+<tr><td class="s-filtered">closed&#124;filtered</td><td>IP-ID idle scans only — can't tell closed vs filtered.</td></tr>
+</tbody>
+</table>
+
+<p>Default: top 1000 TCP ports. <code>-sS</code> (root) or <code>-sT</code> (unprivileged) automatically. Ports: single/list <code>-p 22,25,80</code>, range <code>-p 22-445</code>, top-N <code>--top-ports=10</code>, ALL <code>-p-</code>, fast top-100 <code>-F</code>.</p>
+
+<h3 class="sim-heading">&#9654; Simulation — SYN scan across port states</h3>
+<div class="diagram-grid">
+<div class="diagram"><svg viewBox="0 0 720 380" xmlns="http://www.w3.org/2000/svg" font-family="Consolas, Menlo, monospace"><defs><marker id="arrowR" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#e6edf3"/></marker><marker id="arrowL" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M8,0 L0,3 L8,6 Z" fill="#e6edf3"/></marker></defs><rect x="0" y="0" width="720" height="380" rx="10" fill="#141b26"/><text x="360.0" y="34" text-anchor="middle" fill="#9fef00" font-size="18" font-weight="bold">TCP SYN Scan — OPEN Port</text><text x="360.0" y="54" text-anchor="middle" fill="#8b95a1" font-size="12">nmap -sS -p 22 &lt;target&gt;   (default privileged scan)</text><text x="130" y="76" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="bold">ATTACKER</text><text x="590" y="76" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="bold">TARGET</text><circle cx="130" cy="62" r="4" fill="#9fef00"/><circle cx="590" cy="62" r="4" fill="#ff5c5c"/><line x1="130" y1="90" x2="130" y2="280" stroke="#5c7a17" stroke-width="1.5" stroke-dasharray="3,3"/><line x1="590" y1="90" x2="590" y2="280" stroke="#5c7a17" stroke-width="1.5" stroke-dasharray="3,3"/><text x="360.0" y="110" text-anchor="middle" fill="#8b95a1" font-size="10">0.028s</text><line x1="138" y1="120" x2="578" y2="120" stroke="#9fef00" stroke-width="2"  marker-end="url(#arrowR)"/><text x="360.0" y="138" text-anchor="middle" fill="#9fef00" font-size="13" font-weight="bold">SYN</text><text x="360.0" y="152" text-anchor="middle" fill="#8b95a1" font-size="10">flags: S   (probe)</text><text x="360.0" y="168" text-anchor="middle" fill="#8b95a1" font-size="10">0.034s</text><line x1="582" y1="178" x2="142" y2="178" stroke="#58a6ff" stroke-width="2"  marker-end="url(#arrowL)"/><text x="360.0" y="196" text-anchor="middle" fill="#58a6ff" font-size="13" font-weight="bold">SYN / ACK</text><text x="360.0" y="210" text-anchor="middle" fill="#8b95a1" font-size="10">flags: SA   (port is listening)</text><text x="360.0" y="226" text-anchor="middle" fill="#8b95a1" font-size="10">0.034s</text><line x1="138" y1="236" x2="578" y2="236" stroke="#ffb454" stroke-width="2"  marker-end="url(#arrowR)"/><text x="360.0" y="254" text-anchor="middle" fill="#ffb454" font-size="13" font-weight="bold">RST</text><text x="360.0" y="268" text-anchor="middle" fill="#8b95a1" font-size="10">Nmap tears down — handshake never completes</text><rect x="40" y="290" width="640" height="60" rx="6" fill="#0d1117" stroke="#9fef00" stroke-width="1.5"/><text x="360.0" y="310" text-anchor="middle" fill="#9fef00" font-size="13.5" font-weight="bold">VERDICT: 22/tcp OPEN — half-open handshake, no full connection</text><text x="360.0" y="330" text-anchor="middle" fill="#9fef00" font-size="13.5" font-weight="bold">logged</text></svg></div><div class="diagram"><svg viewBox="0 0 720 322" xmlns="http://www.w3.org/2000/svg" font-family="Consolas, Menlo, monospace"><defs><marker id="arrowR" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#e6edf3"/></marker><marker id="arrowL" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M8,0 L0,3 L8,6 Z" fill="#e6edf3"/></marker></defs><rect x="0" y="0" width="720" height="322" rx="10" fill="#141b26"/><text x="360.0" y="34" text-anchor="middle" fill="#9fef00" font-size="18" font-weight="bold">TCP SYN Scan — CLOSED Port</text><text x="360.0" y="54" text-anchor="middle" fill="#8b95a1" font-size="12">nmap -sS -p 21 &lt;target&gt;</text><text x="130" y="76" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="bold">ATTACKER</text><text x="590" y="76" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="bold">TARGET</text><circle cx="130" cy="62" r="4" fill="#9fef00"/><circle cx="590" cy="62" r="4" fill="#ff5c5c"/><line x1="130" y1="90" x2="130" y2="222" stroke="#5c7a17" stroke-width="1.5" stroke-dasharray="3,3"/><line x1="590" y1="90" x2="590" y2="222" stroke="#5c7a17" stroke-width="1.5" stroke-dasharray="3,3"/><text x="360.0" y="110" text-anchor="middle" fill="#8b95a1" font-size="10">0.043s</text><line x1="138" y1="120" x2="578" y2="120" stroke="#9fef00" stroke-width="2"  marker-end="url(#arrowR)"/><text x="360.0" y="138" text-anchor="middle" fill="#9fef00" font-size="13" font-weight="bold">SYN</text><text x="360.0" y="152" text-anchor="middle" fill="#8b95a1" font-size="10">flags: S</text><text x="360.0" y="168" text-anchor="middle" fill="#8b95a1" font-size="10">0.057s</text><line x1="582" y1="178" x2="142" y2="178" stroke="#ff5c5c" stroke-width="2"  marker-end="url(#arrowL)"/><text x="360.0" y="196" text-anchor="middle" fill="#ff5c5c" font-size="13" font-weight="bold">RST / ACK</text><text x="360.0" y="210" text-anchor="middle" fill="#8b95a1" font-size="10">flags: RA   (nothing listening on this port)</text><rect x="40" y="232" width="640" height="60" rx="6" fill="#0d1117" stroke="#ff5c5c" stroke-width="1.5"/><text x="360.0" y="252" text-anchor="middle" fill="#ff5c5c" font-size="13.5" font-weight="bold">VERDICT: 21/tcp CLOSED — target actively refused the</text><text x="360.0" y="272" text-anchor="middle" fill="#ff5c5c" font-size="13.5" font-weight="bold">connection</text></svg></div><div class="diagram"><svg viewBox="0 0 720 438" xmlns="http://www.w3.org/2000/svg" font-family="Consolas, Menlo, monospace"><defs><marker id="arrowR" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#e6edf3"/></marker><marker id="arrowL" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M8,0 L0,3 L8,6 Z" fill="#e6edf3"/></marker></defs><rect x="0" y="0" width="720" height="438" rx="10" fill="#141b26"/><text x="360.0" y="34" text-anchor="middle" fill="#9fef00" font-size="18" font-weight="bold">TCP SYN Scan — FILTERED (packet dropped)</text><text x="360.0" y="54" text-anchor="middle" fill="#8b95a1" font-size="12">nmap -p 139 -Pn -n --disable-arp-ping --packet-trace &lt;target&gt;</text><text x="130" y="76" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="bold">ATTACKER</text><text x="590" y="76" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="bold">TARGET</text><circle cx="130" cy="62" r="4" fill="#9fef00"/><circle cx="590" cy="62" r="4" fill="#ff5c5c"/><line x1="130" y1="90" x2="130" y2="338" stroke="#5c7a17" stroke-width="1.5" stroke-dasharray="3,3"/><line x1="590" y1="90" x2="590" y2="338" stroke="#5c7a17" stroke-width="1.5" stroke-dasharray="3,3"/><text x="360.0" y="110" text-anchor="middle" fill="#8b95a1" font-size="10">0.038s</text><line x1="138" y1="120" x2="578" y2="120" stroke="#9fef00" stroke-width="2"  marker-end="url(#arrowR)"/><text x="360.0" y="138" text-anchor="middle" fill="#9fef00" font-size="13" font-weight="bold">SYN</text><text x="360.0" y="152" text-anchor="middle" fill="#8b95a1" font-size="10">flags: S   attempt 1</text><text x="360.0" y="183" text-anchor="middle" fill="#8b95a1" font-size="12" font-style="italic">··· silence ···  firewall silently drops the packet</text><text x="360.0" y="226" text-anchor="middle" fill="#8b95a1" font-size="10">1.041s</text><line x1="138" y1="236" x2="578" y2="236" stroke="#9fef00" stroke-width="2"  marker-end="url(#arrowR)"/><text x="360.0" y="254" text-anchor="middle" fill="#9fef00" font-size="13" font-weight="bold">SYN</text><text x="360.0" y="268" text-anchor="middle" fill="#8b95a1" font-size="10">flags: S   attempt 2 (retry, default --max-retries 10)</text><text x="360.0" y="299" text-anchor="middle" fill="#8b95a1" font-size="12" font-style="italic">··· still nothing ···</text><rect x="40" y="348" width="640" height="60" rx="6" fill="#0d1117" stroke="#ffb454" stroke-width="1.5"/><text x="360.0" y="368" text-anchor="middle" fill="#ffb454" font-size="13.5" font-weight="bold">VERDICT: 139/tcp FILTERED — no reply = firewall is dropping,</text><text x="360.0" y="388" text-anchor="middle" fill="#ffb454" font-size="13.5" font-weight="bold">not rejecting</text></svg></div><div class="diagram"><svg viewBox="0 0 720 322" xmlns="http://www.w3.org/2000/svg" font-family="Consolas, Menlo, monospace"><defs><marker id="arrowR" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#e6edf3"/></marker><marker id="arrowL" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M8,0 L0,3 L8,6 Z" fill="#e6edf3"/></marker></defs><rect x="0" y="0" width="720" height="322" rx="10" fill="#141b26"/><text x="360.0" y="34" text-anchor="middle" fill="#9fef00" font-size="18" font-weight="bold">TCP SYN Scan — FILTERED (packet rejected)</text><text x="360.0" y="54" text-anchor="middle" fill="#8b95a1" font-size="12">nmap -p 445 -Pn -n --disable-arp-ping --packet-trace &lt;target&gt;</text><text x="130" y="76" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="bold">ATTACKER</text><text x="590" y="76" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="bold">TARGET</text><circle cx="130" cy="62" r="4" fill="#9fef00"/><circle cx="590" cy="62" r="4" fill="#ff5c5c"/><line x1="130" y1="90" x2="130" y2="222" stroke="#5c7a17" stroke-width="1.5" stroke-dasharray="3,3"/><line x1="590" y1="90" x2="590" y2="222" stroke="#5c7a17" stroke-width="1.5" stroke-dasharray="3,3"/><text x="360.0" y="110" text-anchor="middle" fill="#8b95a1" font-size="10">0.039s</text><line x1="138" y1="120" x2="578" y2="120" stroke="#9fef00" stroke-width="2"  marker-end="url(#arrowR)"/><text x="360.0" y="138" text-anchor="middle" fill="#9fef00" font-size="13" font-weight="bold">SYN</text><text x="360.0" y="152" text-anchor="middle" fill="#8b95a1" font-size="10">flags: S</text><text x="360.0" y="168" text-anchor="middle" fill="#8b95a1" font-size="10">0.049s</text><line x1="582" y1="178" x2="142" y2="178" stroke="#ff5c5c" stroke-width="2"  marker-end="url(#arrowL)"/><text x="360.0" y="196" text-anchor="middle" fill="#ff5c5c" font-size="13" font-weight="bold">ICMP type 3 / code 3</text><text x="360.0" y="210" text-anchor="middle" fill="#8b95a1" font-size="10">"Port unreachable" — an explicit rule rejected it</text><rect x="40" y="232" width="640" height="60" rx="6" fill="#0d1117" stroke="#ffb454" stroke-width="1.5"/><text x="360.0" y="252" text-anchor="middle" fill="#ffb454" font-size="13.5" font-weight="bold">VERDICT: 445/tcp FILTERED — firewall REJECTs (not silent) on</text><text x="360.0" y="272" text-anchor="middle" fill="#ffb454" font-size="13.5" font-weight="bold">this rule</text></svg></div>
+</div>
+<table class='opts'><thead><tr><th>Option</th><th>Description</th></tr></thead><tbody><tr><td class='flag'>-p 21</td><td>Scans only the specified port.</td></tr><tr><td class='flag'>--packet-trace</td><td>Shows all packets sent and received.</td></tr><tr><td class='flag'>-n</td><td>Disables DNS resolution.</td></tr><tr><td class='flag'>--disable-arp-ping</td><td>Disables ARP ping.</td></tr><tr><td class='flag'>-Pn</td><td>Disables host-alive checks (skip ping, just scan).</td></tr></tbody></table>
+
+<h3>Connect Scan (<code>-sT</code>)</h3>
+<p>Full 3-way handshake, using the OS's own <code>connect()</code> — accurate, but the least stealthy: creates real connection logs on the target and is easily flagged by IDS/IPS. It's the "polite" option when accuracy &gt; stealth.</p>
+<div class="diagram"><svg viewBox="0 0 720 438" xmlns="http://www.w3.org/2000/svg" font-family="Consolas, Menlo, monospace"><defs><marker id="arrowR" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#e6edf3"/></marker><marker id="arrowL" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M8,0 L0,3 L8,6 Z" fill="#e6edf3"/></marker></defs><rect x="0" y="0" width="720" height="438" rx="10" fill="#141b26"/><text x="360.0" y="34" text-anchor="middle" fill="#9fef00" font-size="18" font-weight="bold">TCP Connect Scan (-sT) — Full 3-Way Handshake</text><text x="360.0" y="54" text-anchor="middle" fill="#8b95a1" font-size="12">nmap -sT -p 443 &lt;target&gt;   (used automatically when not root)</text><text x="130" y="76" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="bold">ATTACKER</text><text x="590" y="76" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="bold">TARGET</text><circle cx="130" cy="62" r="4" fill="#9fef00"/><circle cx="590" cy="62" r="4" fill="#ff5c5c"/><line x1="130" y1="90" x2="130" y2="338" stroke="#5c7a17" stroke-width="1.5" stroke-dasharray="3,3"/><line x1="590" y1="90" x2="590" y2="338" stroke="#5c7a17" stroke-width="1.5" stroke-dasharray="3,3"/><text x="360.0" y="110" text-anchor="middle" fill="#8b95a1" font-size="10">0.038s</text><line x1="138" y1="120" x2="578" y2="120" stroke="#9fef00" stroke-width="2"  marker-end="url(#arrowR)"/><text x="360.0" y="138" text-anchor="middle" fill="#9fef00" font-size="13" font-weight="bold">SYN</text><text x="360.0" y="152" text-anchor="middle" fill="#8b95a1" font-size="10">OS-level connect() call, not raw socket</text><text x="360.0" y="168" text-anchor="middle" fill="#8b95a1" font-size="10">0.039s</text><line x1="582" y1="178" x2="142" y2="178" stroke="#58a6ff" stroke-width="2"  marker-end="url(#arrowL)"/><text x="360.0" y="196" text-anchor="middle" fill="#58a6ff" font-size="13" font-weight="bold">SYN / ACK</text><text x="360.0" y="210" text-anchor="middle" fill="#8b95a1" font-size="10">flags: SA</text><text x="360.0" y="226" text-anchor="middle" fill="#8b95a1" font-size="10">0.039s</text><line x1="138" y1="236" x2="578" y2="236" stroke="#9fef00" stroke-width="2"  marker-end="url(#arrowR)"/><text x="360.0" y="254" text-anchor="middle" fill="#9fef00" font-size="13" font-weight="bold">ACK</text><text x="360.0" y="268" text-anchor="middle" fill="#8b95a1" font-size="10">handshake COMPLETES — full TCP session established</text><text x="360.0" y="284" text-anchor="middle" fill="#8b95a1" font-size="10">0.040s</text><line x1="138" y1="294" x2="578" y2="294" stroke="#ffb454" stroke-width="2"  marker-end="url(#arrowR)"/><text x="360.0" y="312" text-anchor="middle" fill="#ffb454" font-size="13" font-weight="bold">RST</text><text x="360.0" y="326" text-anchor="middle" fill="#8b95a1" font-size="10">Nmap closes the now-open connection</text><rect x="40" y="348" width="640" height="60" rx="6" fill="#0d1117" stroke="#9fef00" stroke-width="1.5"/><text x="360.0" y="368" text-anchor="middle" fill="#9fef00" font-size="13.5" font-weight="bold">VERDICT: 443/tcp OPEN — accurate, but logged by the service</text><text x="360.0" y="388" text-anchor="middle" fill="#9fef00" font-size="13.5" font-weight="bold">(not stealthy)</text></svg></div><pre class="code"><code><span class="usr">waell@htb</span><span class="path">[/htb]</span><span class="dollar">$</span> sudo nmap 10.129.2.28 -p 443 --packet-trace --disable-arp-ping -Pn -n --reason -sT</code></pre><pre class="output"><code>CONN (0.0385s) TCP localhost &gt; 10.129.2.28:443 =&gt; Operation now in progress
+CONN (0.0396s) TCP localhost &gt; 10.129.2.28:443 =&gt; Connected
+PORT    STATE SERVICE REASON
+443/tcp open  https   syn-ack</code></pre>
+
+<h3>Discovering Open UDP Ports (<code>-sU</code>)</h3>
+<p>UDP is stateless — no handshake, no reliable ack. Admins forget to filter it as often as TCP. Scans are much slower because Nmap has to wait out the timeout on every silent port.</p>
+<div class="diagram-grid">
+<div class="diagram"><svg viewBox="0 0 720 302" xmlns="http://www.w3.org/2000/svg" font-family="Consolas, Menlo, monospace"><defs><marker id="arrowR" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#e6edf3"/></marker><marker id="arrowL" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M8,0 L0,3 L8,6 Z" fill="#e6edf3"/></marker></defs><rect x="0" y="0" width="720" height="302" rx="10" fill="#141b26"/><text x="360.0" y="34" text-anchor="middle" fill="#9fef00" font-size="18" font-weight="bold">UDP Scan — Port Responds (definitively OPEN)</text><text x="360.0" y="54" text-anchor="middle" fill="#8b95a1" font-size="12">nmap -sU -p 137 --reason &lt;target&gt;</text><text x="130" y="76" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="bold">ATTACKER</text><text x="590" y="76" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="bold">TARGET</text><circle cx="130" cy="62" r="4" fill="#9fef00"/><circle cx="590" cy="62" r="4" fill="#ff5c5c"/><line x1="130" y1="90" x2="130" y2="222" stroke="#5c7a17" stroke-width="1.5" stroke-dasharray="3,3"/><line x1="590" y1="90" x2="590" y2="222" stroke="#5c7a17" stroke-width="1.5" stroke-dasharray="3,3"/><text x="360.0" y="110" text-anchor="middle" fill="#8b95a1" font-size="10">0.037s</text><line x1="138" y1="120" x2="578" y2="120" stroke="#9fef00" stroke-width="2"  marker-end="url(#arrowR)"/><text x="360.0" y="138" text-anchor="middle" fill="#9fef00" font-size="13" font-weight="bold">UDP probe</text><text x="360.0" y="152" text-anchor="middle" fill="#8b95a1" font-size="10">empty / protocol-specific datagram</text><text x="360.0" y="168" text-anchor="middle" fill="#8b95a1" font-size="10">0.040s</text><line x1="582" y1="178" x2="142" y2="178" stroke="#58a6ff" stroke-width="2"  marker-end="url(#arrowL)"/><text x="360.0" y="196" text-anchor="middle" fill="#58a6ff" font-size="13" font-weight="bold">UDP response</text><text x="360.0" y="210" text-anchor="middle" fill="#8b95a1" font-size="10">application replied — e.g. NetBIOS-NS on 137</text><rect x="40" y="232" width="640" height="40" rx="6" fill="#0d1117" stroke="#9fef00" stroke-width="1.5"/><text x="360.0" y="258" text-anchor="middle" fill="#9fef00" font-size="14" font-weight="bold">VERDICT: 137/udp OPEN — app-layer response received</text></svg></div><div class="diagram"><svg viewBox="0 0 720 322" xmlns="http://www.w3.org/2000/svg" font-family="Consolas, Menlo, monospace"><defs><marker id="arrowR" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#e6edf3"/></marker><marker id="arrowL" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M8,0 L0,3 L8,6 Z" fill="#e6edf3"/></marker></defs><rect x="0" y="0" width="720" height="322" rx="10" fill="#141b26"/><text x="360.0" y="34" text-anchor="middle" fill="#9fef00" font-size="18" font-weight="bold">UDP Scan — Port CLOSED</text><text x="360.0" y="54" text-anchor="middle" fill="#8b95a1" font-size="12">nmap -sU -p 100 --reason &lt;target&gt;</text><text x="130" y="76" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="bold">ATTACKER</text><text x="590" y="76" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="bold">TARGET</text><circle cx="130" cy="62" r="4" fill="#9fef00"/><circle cx="590" cy="62" r="4" fill="#ff5c5c"/><line x1="130" y1="90" x2="130" y2="222" stroke="#5c7a17" stroke-width="1.5" stroke-dasharray="3,3"/><line x1="590" y1="90" x2="590" y2="222" stroke="#5c7a17" stroke-width="1.5" stroke-dasharray="3,3"/><text x="360.0" y="110" text-anchor="middle" fill="#8b95a1" font-size="10">0.045s</text><line x1="138" y1="120" x2="578" y2="120" stroke="#9fef00" stroke-width="2"  marker-end="url(#arrowR)"/><text x="360.0" y="138" text-anchor="middle" fill="#9fef00" font-size="13" font-weight="bold">UDP probe</text><text x="360.0" y="152" text-anchor="middle" fill="#8b95a1" font-size="10">empty datagram</text><text x="360.0" y="168" text-anchor="middle" fill="#8b95a1" font-size="10">0.150s</text><line x1="582" y1="178" x2="142" y2="178" stroke="#ff5c5c" stroke-width="2"  marker-end="url(#arrowL)"/><text x="360.0" y="196" text-anchor="middle" fill="#ff5c5c" font-size="13" font-weight="bold">ICMP type 3 / code 3</text><text x="360.0" y="210" text-anchor="middle" fill="#8b95a1" font-size="10">"Port unreachable"</text><rect x="40" y="232" width="640" height="60" rx="6" fill="#0d1117" stroke="#ff5c5c" stroke-width="1.5"/><text x="360.0" y="252" text-anchor="middle" fill="#ff5c5c" font-size="13.5" font-weight="bold">VERDICT: 100/udp CLOSED — ICMP unreachable confirms nothing is</text><text x="360.0" y="272" text-anchor="middle" fill="#ff5c5c" font-size="13.5" font-weight="bold">listening</text></svg></div><div class="diagram"><svg viewBox="0 0 720 438" xmlns="http://www.w3.org/2000/svg" font-family="Consolas, Menlo, monospace"><defs><marker id="arrowR" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#e6edf3"/></marker><marker id="arrowL" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M8,0 L0,3 L8,6 Z" fill="#e6edf3"/></marker></defs><rect x="0" y="0" width="720" height="438" rx="10" fill="#141b26"/><text x="360.0" y="34" text-anchor="middle" fill="#9fef00" font-size="18" font-weight="bold">UDP Scan — OPEN|FILTERED (ambiguous, the common case)</text><text x="360.0" y="54" text-anchor="middle" fill="#8b95a1" font-size="12">nmap -sU -p 138 --reason &lt;target&gt;   (this is why UDP scans are slow)</text><text x="130" y="76" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="bold">ATTACKER</text><text x="590" y="76" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="bold">TARGET</text><circle cx="130" cy="62" r="4" fill="#9fef00"/><circle cx="590" cy="62" r="4" fill="#ff5c5c"/><line x1="130" y1="90" x2="130" y2="338" stroke="#5c7a17" stroke-width="1.5" stroke-dasharray="3,3"/><line x1="590" y1="90" x2="590" y2="338" stroke="#5c7a17" stroke-width="1.5" stroke-dasharray="3,3"/><text x="360.0" y="110" text-anchor="middle" fill="#8b95a1" font-size="10">0.038s</text><line x1="138" y1="120" x2="578" y2="120" stroke="#9fef00" stroke-width="2"  marker-end="url(#arrowR)"/><text x="360.0" y="138" text-anchor="middle" fill="#9fef00" font-size="13" font-weight="bold">UDP probe</text><text x="360.0" y="152" text-anchor="middle" fill="#8b95a1" font-size="10">attempt 1</text><text x="360.0" y="183" text-anchor="middle" fill="#8b95a1" font-size="12" font-style="italic">··· no ICMP, no app reply ···</text><text x="360.0" y="226" text-anchor="middle" fill="#8b95a1" font-size="10">1.039s</text><line x1="138" y1="236" x2="578" y2="236" stroke="#9fef00" stroke-width="2"  marker-end="url(#arrowR)"/><text x="360.0" y="254" text-anchor="middle" fill="#9fef00" font-size="13" font-weight="bold">UDP probe</text><text x="360.0" y="268" text-anchor="middle" fill="#8b95a1" font-size="10">attempt 2 (retry)</text><text x="360.0" y="299" text-anchor="middle" fill="#8b95a1" font-size="12" font-style="italic">··· still silence ···</text><rect x="40" y="348" width="640" height="60" rx="6" fill="#0d1117" stroke="#ffb454" stroke-width="1.5"/><text x="360.0" y="368" text-anchor="middle" fill="#ffb454" font-size="13.5" font-weight="bold">VERDICT: 138/udp OPEN|FILTERED — can't tell if open-but-silent</text><text x="360.0" y="388" text-anchor="middle" fill="#ffb454" font-size="13.5" font-weight="bold">or firewalled</text></svg></div>
+</div>
+<pre class="code"><code><span class="usr">waell@htb</span><span class="path">[/htb]</span><span class="dollar">$</span> sudo nmap 10.129.2.28 -F -sU</code></pre><pre class="output"><code>Not shown: 95 closed ports
+PORT     STATE         SERVICE
+68/udp   open|filtered dhcpc
+137/udp  open          netbios-ns
+138/udp  open|filtered netbios-dgm
+631/udp  open|filtered ipp
+5353/udp open          zeroconf
+
+Nmap done: 1 IP address (1 host up) scanned in 98.07 seconds</code></pre><div class="callout warn"><span class="callout-icon">⚠</span><div>98 seconds for a top-100 UDP scan on a single host. Budget your time accordingly on a full UDP sweep.</div></div>
+
+<h3>Version Detection (<code>-sV</code>)</h3>
+<p>Reads banners first; falls back to signature matching (slower) when the banner alone isn't conclusive.</p>
+<pre class="code"><code><span class="usr">waell@htb</span><span class="path">[/htb]</span><span class="dollar">$</span> sudo nmap 10.129.2.28 -Pn -n --disable-arp-ping --packet-trace -p 445 --reason -sV</code></pre><pre class="output"><code>PORT    STATE SERVICE     REASON         VERSION
+445/tcp open  netbios-ssn syn-ack ttl 63 Samba smbd 3.X - 4.X (workgroup: WORKGROUP)
+Service Info: Host: Ubuntu</code></pre><table class='opts'><thead><tr><th>Option</th><th>Description</th></tr></thead><tbody><tr><td class='flag'>-sU</td><td>Performs a UDP scan.</td></tr><tr><td class='flag'>-sV</td><td>Performs service/version detection on open ports.</td></tr><tr><td class='flag'>--reason</td><td>Displays the reason a port is in a particular state.</td></tr></tbody></table></section>
+<section class="module" id="s05">
+<h2><span class="tag">05</span> Saving the Results</h2>
+<table class="states">
+<thead><tr><th>Flag</th><th>Format</th><th>Extension</th><th>Use</th></tr></thead>
+<tbody>
+<tr><td class="flag">-oN</td><td>Normal</td><td>.nmap</td><td>Human-readable, matches terminal output.</td></tr>
+<tr><td class="flag">-oG</td><td>Grepable</td><td>.gnmap</td><td>One host per line — pipe into grep/cut/awk.</td></tr>
+<tr><td class="flag">-oX</td><td>XML</td><td>.xml</td><td>Machine-parseable; feeds other tools and report generators.</td></tr>
+<tr><td class="flag">-oA</td><td>All three</td><td>.nmap/.gnmap/.xml</td><td>Save everything with one flag — do this by habit.</td></tr>
+</tbody>
+</table>
+<pre class="code"><code><span class="usr">waell@htb</span><span class="path">[/htb]</span><span class="dollar">$</span> sudo nmap 10.129.2.28 -p- -oA target</code></pre><pre class="code"><code><span class="usr">waell@htb</span><span class="path">[/htb]</span><span class="dollar">$</span> ls</code></pre><pre class="output"><code>target.gnmap target.xml  target.nmap</code></pre>
+
+<h3>XML &rarr; HTML report</h3>
+<p>Turns raw XML into a clean, clickable report — useful for non-technical stakeholders and for engagement documentation.</p>
+<pre class="code"><code><span class="usr">waell@htb</span><span class="path">[/htb]</span><span class="dollar">$</span> xsltproc target.xml -o target.html</code></pre><div class="callout note"><span class="callout-icon">ℹ</span><div>More formats: <a href='https://nmap.org/book/output.html' target='_blank'>nmap.org/book/output.html</a></div></div></section>
+<section class="module" id="s06">
+<h2><span class="tag">06</span> Service Enumeration &amp; Banner Grabbing</h2>
+<p>Exact version numbers = exact CVEs. Workflow: quick scan first (low noise, low risk of getting blocked) &rarr; run a full <code>-p-</code> scan in the background &rarr; <code>-sV</code> to fingerprint whatever's open.</p>
+<pre class="code"><code><span class="usr">waell@htb</span><span class="path">[/htb]</span><span class="dollar">$</span> sudo nmap 10.129.2.28 -p- -sV --stats-every=5s</code></pre><pre class="output"><code>Stats: 0:00:05 elapsed; 0 hosts completed (1 up), 1 undergoing SYN Stealth Scan
+SYN Stealth Scan Timing: About 13.91% done; ETC: 19:49 (0:00:31 remaining)</code></pre><div class="callout tip"><span class="callout-icon">✦</span><div>Press <kbd>[Space Bar]</kbd> mid-scan for an instant status update, or use <code>-v</code>/<code>-vv</code> to print open ports the moment they're found.</div></div>
+
+<h3>Full version scan output</h3>
+<pre class="code"><code><span class="usr">waell@htb</span><span class="path">[/htb]</span><span class="dollar">$</span> sudo nmap 10.129.2.28 -p- -sV</code></pre><pre class="output"><code>PORT      STATE    SERVICE      VERSION
+22/tcp    open     ssh          OpenSSH 7.6p1 Ubuntu 4ubuntu0.3 (Ubuntu Linux; protocol 2.0)
+25/tcp    open     smtp         Postfix smtpd
+80/tcp    open     http         Apache httpd 2.4.29 ((Ubuntu))
+110/tcp   open     pop3         Dovecot pop3d
+139/tcp   filtered netbios-ssn
+143/tcp   open     imap         Dovecot imapd (Ubuntu)
+445/tcp   filtered microsoft-ds
+993/tcp   open     ssl/imap     Dovecot imapd (Ubuntu)
+995/tcp   open     ssl/pop3     Dovecot pop3d
+Service Info: Host: inlane; OS: Linux; CPE: cpe:/o:linux:linux_kernel</code></pre><div class="callout warn"><span class="callout-icon">⚠</span><div>-sV can still miss detail buried in an NSOCK debug read. Always cross-check with a manual banner grab.</div></div>
+
+<h3 class="sim-heading">&#9654; Manual banner grab — confirming what -sV found</h3>
+<div class="two-col">
+<div>
+<h4>Netcat</h4>
+<pre class="code"><code><span class="usr">waell@htb</span><span class="path">[/htb]</span><span class="dollar">$</span> nc -nv 10.129.2.28 25</code></pre><pre class="output"><code>Connection to 10.129.2.28 port 25 [tcp/*] succeeded!
+220 inlane ESMTP Postfix (Ubuntu)</code></pre>
+</div>
+<div>
+<h4>tcpdump — what that actually looked like on the wire</h4>
+<pre class="output"><code>18:28:07.128564 IP attacker.59618 &gt; target.smtp: Flags [S]           ← 1. SYN
+18:28:07.255151 IP target.smtp &gt; attacker.59618: Flags [S.]          ← 2. SYN-ACK
+18:28:07.255281 IP attacker.59618 &gt; target.smtp: Flags [.]           ← 3. ACK
+18:28:07.319306 IP target.smtp &gt; attacker.59618: Flags [P.]: &quot;220 inlane ESMTP Postfix (Ubuntu)&quot;  ← 4. PSH-ACK (banner)
+18:28:07.319426 IP attacker.59618 &gt; target.smtp: Flags [.]           ← 5. ACK</code></pre>
+</div>
+</div>
+</section>
+
+<section class="module" id="s07">
+<h2><span class="tag">07</span> Nmap Scripting Engine (NSE)</h2>
+<p>Lua scripts across <strong>14 categories</strong> that automate deeper interaction with a service.</p>
+<table class="states compact">
+<tbody>
+<tr><td class="flag">auth</td><td>Authentication credential checks.</td><td class="flag">intrusive</td><td>Could negatively affect the target — use with care.</td></tr>
+<tr><td class="flag">broadcast</td><td>Host discovery via broadcast.</td><td class="flag">malware</td><td>Checks for existing malware infection.</td></tr>
+<tr><td class="flag">brute</td><td>Brute-force login attempts.</td><td class="flag">safe</td><td>Non-intrusive, defensive scripts.</td></tr>
+<tr><td class="flag">default</td><td>Run automatically via <code>-sC</code>.</td><td class="flag">version</td><td>Extends service/version detection.</td></tr>
+<tr><td class="flag">discovery</td><td>Enumerates accessible services.</td><td class="flag">vuln</td><td>Identifies specific CVEs / weaknesses.</td></tr>
+<tr><td class="flag">dos</td><td>DoS checks — rarely used, can harm the service.</td><td class="flag">external</td><td>Uses external services/DBs for lookups.</td></tr>
+<tr><td class="flag">exploit</td><td>Attempts to exploit known vulns.</td><td class="flag">fuzzer</td><td>Sends malformed fields to find edge cases (slow).</td></tr>
+</tbody>
+</table>
+
+<div class="grid-3">
+<div class="card"><h4>Default scripts</h4><pre class="code"><code><span class="usr">waell@htb</span><span class="path">[/htb]</span><span class="dollar">$</span> sudo nmap &lt;target&gt; -sC</code></pre></div><div class="card"><h4>By category</h4><pre class="code"><code><span class="usr">waell@htb</span><span class="path">[/htb]</span><span class="dollar">$</span> sudo nmap &lt;target&gt; --script &lt;category&gt;</code></pre></div><div class="card"><h4>Named scripts</h4><pre class="code"><code><span class="usr">waell@htb</span><span class="path">[/htb]</span><span class="dollar">$</span> sudo nmap &lt;target&gt; --script &lt;name&gt;,&lt;name&gt;</code></pre></div></div><h3>Targeted example — SMTP recon</h3><pre class="code"><code><span class="usr">waell@htb</span><span class="path">[/htb]</span><span class="dollar">$</span> sudo nmap 10.129.2.28 -p 25 --script banner,smtp-commands</code></pre><pre class="output"><code>PORT   STATE SERVICE
+25/tcp open  smtp
+|_banner: 220 inlane ESMTP Postfix (Ubuntu)
+|_smtp-commands: inlane, PIPELINING, SIZE 10240000, VRFY, ETRN, STARTTLS, ENHANCEDSTATUSCODES, 8BITMIME, DSN, SMTPUTF8,</code></pre><div class="callout tip"><span class="callout-icon">✦</span><div>smtp-commands can leak which SMTP verbs are enabled (VRFY!) — a direct lead into username enumeration.</div></div>
+<h3>Aggressive scan (<code>-A</code>) = -sV + -O + --traceroute + -sC combined</h3>
+<pre class="code"><code><span class="usr">waell@htb</span><span class="path">[/htb]</span><span class="dollar">$</span> sudo nmap 10.129.2.28 -p 80 -A</code></pre><pre class="output"><code>PORT   STATE SERVICE VERSION
+80/tcp open  http    Apache httpd 2.4.29 ((Ubuntu))
+|_http-generator: WordPress 5.3.4
+|_http-server-header: Apache/2.4.29 (Ubuntu)
+|_http-title: blog.inlanefreight.com
+Aggressive OS guesses: Linux 2.6.32 (96%), ...
+TRACEROUTE
+HOP RTT      ADDRESS
+1   11.91 ms 10.129.2.28</code></pre><div class="callout tip"><span class="callout-icon">✦</span><div>One flag surfaced: web server, exact CMS + version, page title, and a likely OS in one shot.</div></div>
+
+<h3>Vulnerability sweep</h3>
+<pre class="code"><code><span class="usr">waell@htb</span><span class="path">[/htb]</span><span class="dollar">$</span> sudo nmap 10.129.2.28 -p 80 -sV --script vuln</code></pre><pre class="output"><code>| http-enum:
+|   /wp-login.php: Possible admin folder
+|   /: WordPress version: 5.3.4
+| http-wordpress-users:
+| Username found: admin
+| vulners:
+|   cpe:/a:apache:http_server:2.4.29:
+|       CVE-2019-0211   7.2 https://vulners.com/cve/CVE-2019-0211
+|       CVE-2018-1312   6.8 https://vulners.com/cve/CVE-2018-1312</code></pre><div class="callout warn"><span class="callout-icon">⚠</span><div>--script vuln is noisy and intrusive by nature. Great for labs; think twice about running it uncoordinated on a live client engagement.</div></div></section>
+<section class="module" id="s08">
+<h2><span class="tag">08</span> Performance &amp; Timing</h2>
+
+<h3>Timing templates <code>-T &lt;0-5&gt;</code></h3>
+<div class="timing-bar">
+  <div class="t-step"><b>0</b><span>paranoid</span></div>
+  <div class="t-step"><b>1</b><span>sneaky</span></div>
+  <div class="t-step"><b>2</b><span>polite</span></div>
+  <div class="t-step t-default"><b>3</b><span>normal (default)</span></div>
+  <div class="t-step"><b>4</b><span>aggressive</span></div>
+  <div class="t-step"><b>5</b><span>insane</span></div>
+</div>
+<p>Higher = faster but louder. IDS/IPS is more likely to flag T4/T5 traffic. Same 256-host / top-100 scan: T3 default ran in <strong>32.44s</strong>, T5 ran in <strong>18.07s</strong> — same 23 ports found either way in this example, but that's not guaranteed on a slower/lossier link.</p>
+
+<div class="grid-3">
+<div class="card"><h4>RTT timeout</h4><p class="small">Nmap starts at a 100ms initial RTT. Tightening it speeds things up but risks missing slow-to-answer hosts.</p><pre class="code"><code><span class="usr">waell@htb</span><span class="path">[/htb]</span><span class="dollar">$</span> --initial-rtt-timeout 50ms --max-rtt-timeout 100ms</code></pre><p class='small'>256 hosts: 39.44s default &rarr; 12.29s optimized, but 2 fewer hosts found.</p></div><div class='card'><h4>Retries</h4><p class='small'>Default <code>--max-retries</code> is 10. Reducing it speeds up filtered/dropped ports at the cost of missing intermittent responses.</p><pre class="code"><code><span class="usr">waell@htb</span><span class="path">[/htb]</span><span class="dollar">$</span> --max-retries 0</code></pre><p class='small'>23 ports found default &rarr; 21 found at retries=0.</p></div><div class='card'><h4>Rate</h4><p class='small'>On a whitelisted/white-box engagement, push packets-per-second explicitly.</p><pre class="code"><code><span class="usr">waell@htb</span><span class="path">[/htb]</span><span class="dollar">$</span> --min-rate 300</code></pre><p class='small'>29.83s default &rarr; 8.67s at --min-rate 300, same 23 ports found.</p></div></div><div class="callout warn"><span class="callout-icon">⚠</span><div>Every knob here is a speed/accuracy trade-off. Going faster can make you overlook hosts or ports — don't blindly max out -T5 --min-rate on a real assessment.</div></div></section>
+<section class="module" id="s09">
+<h2><span class="tag">09</span> Firewall &amp; IDS/IPS Evasion</h2>
+
+<div class="two-col">
+<div class="card"><h4>Firewall</h4><p>Software/hardware that inspects traffic against rules and decides pass / drop / block. A <strong>dropped</strong> packet gets silent no-response; a <strong>rejected</strong> one gets an explicit RST (TCP) or ICMP error (type 3, various codes: Net/Host/Port/Proto Unreachable, Net/Host Prohibited).</p></div>
+<div class="card"><h4>IDS vs IPS</h4><p><strong>IDS</strong> passively watches traffic, pattern-matches against signatures, and alerts. <strong>IPS</strong> takes that detection and actively blocks/drops the offending traffic — it complements, doesn't replace, IDS.</p></div>
+</div>
+
+<h3 class="sim-heading">&#9654; ACK Scan — mapping the ruleset, not the port</h3>
+<p>SYN packets from outside are usually blocked outright by firewalls; <strong>ACK-only</strong> packets are frequently let through because the firewall can't tell if they belong to an already-established connection. <code>-sA</code> abuses that gap to map which ports the firewall is actually filtering vs just passing through.</p>
+<div class="diagram"><svg viewBox="0 0 720 438" xmlns="http://www.w3.org/2000/svg" font-family="Consolas, Menlo, monospace"><defs><marker id="arrowR" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#e6edf3"/></marker><marker id="arrowL" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M8,0 L0,3 L8,6 Z" fill="#e6edf3"/></marker></defs><rect x="0" y="0" width="720" height="438" rx="10" fill="#141b26"/><text x="360.0" y="34" text-anchor="middle" fill="#9fef00" font-size="18" font-weight="bold">ACK Scan (-sA) — Mapping Firewall Rules, Not Port State</text><text x="360.0" y="54" text-anchor="middle" fill="#8b95a1" font-size="12">nmap -sA -p 21,22,25 -Pn -n --disable-arp-ping --packet-trace &lt;target&gt;</text><text x="130" y="76" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="bold">ATTACKER</text><text x="590" y="76" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="bold">TARGET</text><circle cx="130" cy="62" r="4" fill="#9fef00"/><circle cx="590" cy="62" r="4" fill="#ff5c5c"/><line x1="130" y1="90" x2="130" y2="338" stroke="#5c7a17" stroke-width="1.5" stroke-dasharray="3,3"/><line x1="590" y1="90" x2="590" y2="338" stroke="#5c7a17" stroke-width="1.5" stroke-dasharray="3,3"/><text x="360.0" y="110" text-anchor="middle" fill="#8b95a1" font-size="10">0.042s</text><line x1="138" y1="120" x2="578" y2="120" stroke="#9fef00" stroke-width="2"  marker-end="url(#arrowR)"/><text x="360.0" y="138" text-anchor="middle" fill="#9fef00" font-size="13" font-weight="bold">ACK</text><text x="360.0" y="152" text-anchor="middle" fill="#8b95a1" font-size="10">flags: A only — no SYN, mimics an existing session</text><text x="360.0" y="168" text-anchor="middle" fill="#8b95a1" font-size="10">0.127s</text><line x1="582" y1="178" x2="142" y2="178" stroke="#58a6ff" stroke-width="2"  marker-end="url(#arrowL)"/><text x="360.0" y="196" text-anchor="middle" fill="#58a6ff" font-size="13" font-weight="bold">RST</text><text x="360.0" y="210" text-anchor="middle" fill="#8b95a1" font-size="10">port 22: firewall passes ACKs through → UNFILTERED</text><text x="360.0" y="226" text-anchor="middle" fill="#8b95a1" font-size="10">0.042s</text><line x1="138" y1="236" x2="578" y2="236" stroke="#9fef00" stroke-width="2"  marker-end="url(#arrowR)"/><text x="360.0" y="254" text-anchor="middle" fill="#9fef00" font-size="13" font-weight="bold">ACK</text><text x="360.0" y="268" text-anchor="middle" fill="#8b95a1" font-size="10">to port 21</text><text x="360.0" y="284" text-anchor="middle" fill="#8b95a1" font-size="10">0.125s</text><line x1="582" y1="294" x2="142" y2="294" stroke="#ff5c5c" stroke-width="2"  marker-end="url(#arrowL)"/><text x="360.0" y="312" text-anchor="middle" fill="#ff5c5c" font-size="13" font-weight="bold">ICMP unreachable</text><text x="360.0" y="326" text-anchor="middle" fill="#8b95a1" font-size="10">port 21: explicit reject rule → FILTERED</text><rect x="40" y="348" width="640" height="60" rx="6" fill="#0d1117" stroke="#58a6ff" stroke-width="1.5"/><text x="360.0" y="368" text-anchor="middle" fill="#58a6ff" font-size="13.5" font-weight="bold">VERDICT: firewall RULES mapped — SYN scan alone would only</text><text x="360.0" y="388" text-anchor="middle" fill="#58a6ff" font-size="13.5" font-weight="bold">show 'filtered'</text></svg></div>
+
+<h3 class="sim-heading">&#9654; Decoy Scan (<code>-D</code>) — burying your real IP</h3>
+<p>Generates N random spoofed source IPs and places your real IP randomly among them, all firing at once. Analysts/IDS logs see many apparent sources and can't easily single yours out.</p>
+<div class="diagram"><svg viewBox="0 0 720 438" xmlns="http://www.w3.org/2000/svg" font-family="Consolas, Menlo, monospace"><defs><marker id="arrowR" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#e6edf3"/></marker><marker id="arrowL" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M8,0 L0,3 L8,6 Z" fill="#e6edf3"/></marker></defs><rect x="0" y="0" width="720" height="438" rx="10" fill="#141b26"/><text x="360.0" y="34" text-anchor="middle" fill="#9fef00" font-size="18" font-weight="bold">Decoy Scan (-D RND:5) — Hiding the Real Source</text><text x="360.0" y="54" text-anchor="middle" fill="#8b95a1" font-size="12">nmap -p 80 -sS -D RND:5 &lt;target&gt;   (decoys must be live hosts, or SYN-flood defenses may drop everything)</text><text x="130" y="76" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="bold">ATTACKER</text><text x="590" y="76" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="bold">TARGET</text><circle cx="130" cy="62" r="4" fill="#9fef00"/><circle cx="590" cy="62" r="4" fill="#ff5c5c"/><line x1="130" y1="90" x2="130" y2="338" stroke="#5c7a17" stroke-width="1.5" stroke-dasharray="3,3"/><line x1="590" y1="90" x2="590" y2="338" stroke="#5c7a17" stroke-width="1.5" stroke-dasharray="3,3"/><text x="360.0" y="110" text-anchor="middle" fill="#8b95a1" font-size="10">same instant</text><line x1="138" y1="120" x2="578" y2="120" stroke="#8b95a1" stroke-width="2"  marker-end="url(#arrowR)"/><text x="360.0" y="138" text-anchor="middle" fill="#8b95a1" font-size="13" font-weight="bold">SYN  from 102.52.161.59</text><text x="360.0" y="152" text-anchor="middle" fill="#8b95a1" font-size="10">decoy #1 (spoofed)</text><text x="360.0" y="168" text-anchor="middle" fill="#8b95a1" font-size="10">same instant</text><line x1="138" y1="178" x2="578" y2="178" stroke="#9fef00" stroke-width="2"  marker-end="url(#arrowR)"/><text x="360.0" y="196" text-anchor="middle" fill="#9fef00" font-size="13" font-weight="bold">SYN  from 10.10.14.2</text><text x="360.0" y="210" text-anchor="middle" fill="#8b95a1" font-size="10">our REAL IP — buried in the noise</text><text x="360.0" y="226" text-anchor="middle" fill="#8b95a1" font-size="10">same instant</text><line x1="138" y1="236" x2="578" y2="236" stroke="#8b95a1" stroke-width="2"  marker-end="url(#arrowR)"/><text x="360.0" y="254" text-anchor="middle" fill="#8b95a1" font-size="13" font-weight="bold">SYN  from 210.120.38.29</text><text x="360.0" y="268" text-anchor="middle" fill="#8b95a1" font-size="10">decoy #2 (spoofed)</text><text x="360.0" y="284" text-anchor="middle" fill="#8b95a1" font-size="10">same instant</text><line x1="138" y1="294" x2="578" y2="294" stroke="#8b95a1" stroke-width="2"  marker-end="url(#arrowR)"/><text x="360.0" y="312" text-anchor="middle" fill="#8b95a1" font-size="13" font-weight="bold">SYN  from 191.6.64.171</text><text x="360.0" y="326" text-anchor="middle" fill="#8b95a1" font-size="10">decoy #3 (spoofed)</text><rect x="40" y="348" width="640" height="60" rx="6" fill="#0d1117" stroke="#58a6ff" stroke-width="1.5"/><text x="360.0" y="368" text-anchor="middle" fill="#58a6ff" font-size="13.5" font-weight="bold">VERDICT: target/IDS logs 5 sources — analyst can't tell which</text><text x="360.0" y="388" text-anchor="middle" fill="#58a6ff" font-size="13.5" font-weight="bold">one is real</text></svg></div><div class="callout warn"><span class="callout-icon">⚠</span><div>Decoys must be live hosts or you risk triggering SYN-flood protections that black-hole the whole scan. Spoofed packets also get filtered by many ISPs/routers before they even reach the target.</div></div>
+
+<h3>Manual source control — <code>-S</code> and <code>-e</code></h3>
+<pre class="code"><code><span class="usr">waell@htb</span><span class="path">[/htb]</span><span class="dollar">$</span> sudo nmap 10.129.2.28 -n -Pn -p 445 -O -S 10.129.2.200 -e tun0</code></pre><pre class="output"><code>PORT    STATE SERVICE
+445/tcp open  microsoft-ds
+Aggressive OS guesses: Linux 2.6.32 (96%), Linux 3.2 - 4.9 (96%), ...</code></pre><table class='opts'><thead><tr><th>Option</th><th>Description</th></tr></thead><tbody><tr><td class='flag'>-S &lt;ip&gt;</td><td>Manually specify the source IP (useful when only certain subnets get through).</td></tr><tr><td class='flag'>-e &lt;iface&gt;</td><td>Force traffic out a specific interface (e.g. your VPN tun0).</td></tr><tr><td class='flag'>-O</td><td>OS detection — works with SYN, ACK, ICMP scans; can be combined with decoys.</td></tr></tbody></table>
+
+<h3 class="sim-heading">&#9654; Source-Port Spoofing — exploiting a lazy firewall rule</h3>
+<p>DNS traffic (TCP/UDP 53) is trusted by default on many networks. If a firewall rule whitelists "anything from port 53" instead of actually validating the protocol, sourcing your scan traffic from port 53 slips straight through.</p>
+<div class="diagram"><svg viewBox="0 0 720 438" xmlns="http://www.w3.org/2000/svg" font-family="Consolas, Menlo, monospace"><defs><marker id="arrowR" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#e6edf3"/></marker><marker id="arrowL" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M8,0 L0,3 L8,6 Z" fill="#e6edf3"/></marker></defs><rect x="0" y="0" width="720" height="438" rx="10" fill="#141b26"/><text x="360.0" y="34" text-anchor="middle" fill="#9fef00" font-size="18" font-weight="bold">Source-Port Spoofing (--source-port 53) — Weak IDS/IPS Rule</text><text x="360.0" y="54" text-anchor="middle" fill="#8b95a1" font-size="12">nmap -p 50000 -sS -Pn -n --disable-arp-ping --packet-trace --source-port 53 &lt;target&gt;</text><text x="130" y="76" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="bold">ATTACKER</text><text x="590" y="76" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="bold">TARGET</text><circle cx="130" cy="62" r="4" fill="#9fef00"/><circle cx="590" cy="62" r="4" fill="#ff5c5c"/><line x1="130" y1="90" x2="130" y2="338" stroke="#5c7a17" stroke-width="1.5" stroke-dasharray="3,3"/><line x1="590" y1="90" x2="590" y2="338" stroke="#5c7a17" stroke-width="1.5" stroke-dasharray="3,3"/><text x="360.0" y="110" text-anchor="middle" fill="#8b95a1" font-size="10">0.042s</text><line x1="138" y1="120" x2="578" y2="120" stroke="#9fef00" stroke-width="2"  marker-end="url(#arrowR)"/><text x="360.0" y="138" text-anchor="middle" fill="#9fef00" font-size="13" font-weight="bold">SYN</text><text x="360.0" y="152" text-anchor="middle" fill="#8b95a1" font-size="10">from our normal ephemeral port → 50000/tcp</text><text x="360.0" y="183" text-anchor="middle" fill="#ffb454" font-size="12" font-style="italic">··· FILTERED ···  rule blocks unrecognized source ports</text><text x="360.0" y="226" text-anchor="middle" fill="#8b95a1" font-size="10">0.048s</text><line x1="138" y1="236" x2="578" y2="236" stroke="#9fef00" stroke-width="2"  marker-end="url(#arrowR)"/><text x="360.0" y="254" text-anchor="middle" fill="#9fef00" font-size="13" font-weight="bold">SYN</text><text x="360.0" y="268" text-anchor="middle" fill="#8b95a1" font-size="10">re-sent from source port 53 (trusted as "DNS")</text><text x="360.0" y="284" text-anchor="middle" fill="#8b95a1" font-size="10">0.061s</text><line x1="582" y1="294" x2="142" y2="294" stroke="#58a6ff" stroke-width="2"  marker-end="url(#arrowL)"/><text x="360.0" y="312" text-anchor="middle" fill="#58a6ff" font-size="13" font-weight="bold">SYN / ACK</text><text x="360.0" y="326" text-anchor="middle" fill="#8b95a1" font-size="10">firewall WHITELISTS traffic that looks like DNS → OPEN</text><rect x="40" y="348" width="640" height="60" rx="6" fill="#0d1117" stroke="#58a6ff" stroke-width="1.5"/><text x="360.0" y="368" text-anchor="middle" fill="#58a6ff" font-size="13.5" font-weight="bold">VERDICT: 50000/tcp reachable once sourced from :53 — firewall</text><text x="360.0" y="388" text-anchor="middle" fill="#58a6ff" font-size="13.5" font-weight="bold">trusts the port number, not the protocol.</text></svg></div><pre class="code"><code><span class="usr">waell@htb</span><span class="path">[/htb]</span><span class="dollar">$</span> ncat -nv --source-port 53 10.129.2.28 50000</code></pre><pre class="output"><code>Ncat: Connected to 10.129.2.28:50000.
+220 ProFTPd</code></pre><table class='opts'><thead><tr><th>Option</th><th>Description</th></tr></thead><tbody><tr><td class='flag'>--source-port 53</td><td>Sends scan packets from the specified source port.</td></tr><tr><td class='flag'>--dns-server &lt;ns&gt;,&lt;ns&gt;</td><td>Use specific DNS servers — handy from inside a DMZ where internal DNS is more trusted.</td></tr></tbody></table><div class="callout tip"><span class="callout-icon">✦</span><div>Once you've found a port the firewall trusts by number rather than by protocol, follow up manually with netcat/ncat to confirm and interact with the real service behind it.</div></div></section><section class="module" id="s10"><h2><span class="tag">10</span> Master Cheat Sheet</h2><table class="cheat"><thead><tr><th>What you want</th><th>Command</th></tr></thead><tbody><tr><td>Host discovery, no port scan</td><td><code>nmap -sn -oA tnet 10.129.2.0/24</code></td></tr><tr><td>Scan from a target list</td><td><code>nmap -sn -iL hosts.lst</code></td></tr><tr><td>Force ICMP (skip ARP)</td><td><code>nmap -PE --disable-arp-ping -sn &lt;target&gt;</code></td></tr><tr><td>Default SYN scan (top 1000)</td><td><code>sudo nmap -sS &lt;target&gt;</code></td></tr><tr><td>Full TCP Connect scan</td><td><code>nmap -sT &lt;target&gt;</code></td></tr><tr><td>Scan all 65535 ports</td><td><code>sudo nmap -p- &lt;target&gt;</code></td></tr><tr><td>Fast top-100 scan</td><td><code>nmap -F &lt;target&gt;</code></td></tr><tr><td>UDP scan (top 100)</td><td><code>sudo nmap -sU -F &lt;target&gt;</code></td></tr><tr><td>Version detection</td><td><code>nmap -sV &lt;target&gt;</code></td></tr><tr><td>OS detection</td><td><code>sudo nmap -O &lt;target&gt;</code></td></tr><tr><td>Default NSE scripts</td><td><code>nmap -sC &lt;target&gt;</code></td></tr><tr><td>Aggressive (sV+O+traceroute+sC)</td><td><code>sudo nmap -A &lt;target&gt;</code></td></tr><tr><td>Vuln category scripts</td><td><code>nmap --script vuln &lt;target&gt;</code></td></tr><tr><td>Named scripts</td><td><code>nmap --script banner,smtp-commands -p25 &lt;target&gt;</code></td></tr><tr><td>Save everything</td><td><code>nmap -oA scanname &lt;target&gt;</code></td></tr><tr><td>XML -&gt; HTML report</td><td><code>xsltproc scan.xml -o scan.html</code></td></tr><tr><td>Skip ping, skip DNS, trace packets</td><td><code>nmap -Pn -n --packet-trace &lt;target&gt;</code></td></tr><tr><td>ACK scan (firewall rule mapping)</td><td><code>sudo nmap -sA &lt;target&gt;</code></td></tr><tr><td>Decoy scan</td><td><code>sudo nmap -D RND:5 &lt;target&gt;</code></td></tr><tr><td>Spoof source IP + interface</td><td><code>sudo nmap -S &lt;spoofed_ip&gt; -e tun0 &lt;target&gt;</code></td></tr><tr><td>Spoof source port</td><td><code>sudo nmap --source-port 53 &lt;target&gt;</code></td></tr><tr><td>Timing template (0 slow -&gt; 5 fast)</td><td><code>nmap -T4 &lt;target&gt;</code></td></tr><tr><td>Tune RTT window</td><td><code>nmap --initial-rtt-timeout 50ms --max-rtt-timeout 100ms</code></td></tr><tr><td>Reduce retries (speed)</td><td><code>nmap --max-retries 0</code></td></tr><tr><td>Set min packet rate</td><td><code>nmap --min-rate 300</code></td></tr><tr><td>Show scan status</td><td><code>[Space Bar] during scan, or --stats-every=5s</code></td></tr></tbody></table>
+<h3>Port-state decision tree</h3>
+<div class="flow">
+<div class="flow-step">Send probe</div>
+<div class="flow-arrow">&darr;</div>
+<div class="flow-branch">
+  <div class="flow-opt green">SYN/ACK back &rarr; <b>OPEN</b></div>
+  <div class="flow-opt red">RST back &rarr; <b>CLOSED</b></div>
+  <div class="flow-opt orange">ICMP unreachable &rarr; <b>FILTERED (reject)</b></div>
+  <div class="flow-opt orange">Silence &rarr; <b>FILTERED (drop) / OPEN|FILTERED (UDP)</b></div>
+</div>
+</div>
+<div class="callout tip"><span class="callout-icon">✦</span><div>Print/pin the cheat sheet table above; keep the simulations in mind when you see 'filtered' and need to decide whether it's worth an ACK scan, a decoy, or a source-port trick to get past it.</div></div></section>
+<footer>CPTS &middot; Module 03 &mdash; Network Enumeration with Nmap &middot; Personal study reference, compiled from HTB Academy course material</footer>
+</div>
+</body>
+</html>
