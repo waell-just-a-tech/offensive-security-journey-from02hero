@@ -1,6 +1,6 @@
 # offensive-security-journey-from02hero
 
-From 0 to hero, my offensive security journey. CPTS, CWES; attack modules: notes, cheatsheets, PDFs, HTML walkthroughs. By waell-just-a-tech.
+From 0 to hero, my offensive security journey. CPTS, CWES attack modules: notes, cheatsheets, PDFs, HTML walkthroughs. By waell-just-a-tech.
 
 # Offensive Security Journey — From 0 to Hero
 
