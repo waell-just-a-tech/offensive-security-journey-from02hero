@@ -1,0 +1,201 @@
+# ==================== DNS / SUBDOMAIN FOOTPRINTING ====================
+
+curl -s https://crt.sh/\?q\=inlanefreight.com\&output\=json | jq .
+# Retrieves certificate-transparency data from crt.sh and formats the JSON output with jq.
+
+curl -s https://crt.sh/\?q\=inlanefreight.com\&output\=json | jq . | grep name | cut -d":" -f2 | grep -v "CN=" | cut -d'"' -f2 | awk '{gsub(/\\n/,"\n");}1;' | sort -u
+# Extracts unique subdomains from certificate-transparency results.
+
+https://crt.name/v1/search?apex=DOMAIN
+# Queries crt.name for certificate-transparency information related to the domain.
+
+dig @NS-SERVER SOA DOMAIN
+# Queries the specified DNS server for the SOA record of the domain.
+
+dig AXFR DOMAIN @NS-SERVER
+# Attempts a DNS zone transfer (AXFR) from the specified name server.
+
+dnsenum --enum -f /usr/share/seclists/Discovery/DNS/subdomains-top1million-110000.txt DOMAIN
+# Enumerates DNS information and attempts to discover subdomains using the supplied wordlist.
+
+dnsenum --dnsserver <nameserver> --enum -p 0 -s 0 -o found_subdomains.txt -f ~/subdomains.list <domain.tld>
+# Enumerates DNS information and subdomains using a specified DNS server and saves the results to a file.
+
+gobuster vhost -u http://DOMAIN -w /usr/share/seclists/Discovery/DNS/subdomains-top1million-110000.txt --append-domain
+# Brute-forces virtual hosts/subdomains using the supplied wordlist.
+
+
+# ==================== FTP — 21/tcp ====================
+
+ftp <target>
+# Connects to the FTP service.
+
+nc -nv <target> 21
+# Connects to FTP on TCP port 21.
+
+anonymous:anonymous
+# Attempts anonymous FTP authentication.
+
+
+# ==================== TFTP — 69/udp ====================
+
+tftp <target>
+# Connects to the TFTP service.
+
+get <file>
+# Downloads a file from the TFTP server.
+
+put <file>
+# Uploads a file to the TFTP server.
+
+# TFTP normally does not use authentication.
+
+
+# ==================== SSH — 22/tcp ====================
+
+ssh-audit.py <target>
+# Audits the SSH configuration and supported algorithms.
+
+ssh -v <user>@<target>
+# Connects to SSH with verbose output.
+
+
+# ==================== SMTP — 25/tcp ====================
+
+nmap --script smtp-commands,smtp-open-relay -p25 <target>
+# Enumerates SMTP commands and checks for an open relay.
+
+
+# ==================== POP3 / POP3S — 110/995 ====================
+
+nmap -sV -p110,995 -sC <target>
+# Detects POP3/POP3S versions and runs default NSE scripts.
+
+openssl s_client -connect <target>:995
+# Establishes an SSL/TLS connection to POP3S.
+
+
+# ==================== IMAP / IMAPS — 143/993 ====================
+
+curl -k 'imaps://<target>' --user user:pass
+# Connects to IMAPS using the supplied credentials.
+
+
+# ==================== NFS — 111/2049 ====================
+
+showmount -e <FQDN/IP>
+# Lists NFS exports shared by the target.
+
+mount -t nfs <FQDN/IP>:/<share> ./target-NFS/ -o nolock
+# Mounts the specified NFS share locally without file locking.
+
+
+# ==================== SMB — 137-139/445 ====================
+
+smbclient -N -L //<FQDN/IP>
+# Lists available SMB shares using a null/anonymous session.
+
+smbget -R smb://10.129.161.251/anonymous
+# Recursively downloads the contents of the SMB share.
+
+rpcclient -U "" <FQDN/IP>
+# Connects to the target's MS-RPC service using a null/anonymous session.
+
+smbmap -H <FQDN/IP>
+# Enumerates SMB shares and their accessible permissions.
+
+crackmapexec smb <FQDN/IP> --shares -u '' -p ''
+# Enumerates SMB shares using empty username and password credentials.
+
+enum4linux-ng.py <FQDN/IP> -A
+# Performs comprehensive SMB/Windows enumeration.
+
+
+# ==================== DNS — 53/tcp+udp ====================
+
+dig axfr <zone> @<ns>
+# Attempts a DNS zone transfer from the specified name server.
+
+dnsenum --dnsserver <ns> --enum <target>
+# Performs DNS enumeration using the specified DNS server.
+
+
+# ==================== SNMP — 161/162 ====================
+
+onesixtyone -c community-strings.list <FQDN/IP>
+# Tests a list of SNMP community strings against the target.
+
+snmpwalk -v2c -c <community string> <FQDN/IP>
+# Queries SNMP information using SNMPv2c and the supplied community string.
+
+braa <community string>@<FQDN/IP>:.1.*
+# Performs a bulk SNMP query for OIDs under the specified OID tree.
+
+
+# ==================== MySQL — 3306/tcp ====================
+
+mysql -u root -h <target>
+# Connects to MySQL as the root user.
+
+
+# ==================== MSSQL — 1433/tcp ====================
+
+python3 mssqlclient.py user@<target> -windows-auth
+# Connects to MSSQL using Windows authentication.
+
+
+# ==================== Oracle TNS — 1521/tcp ====================
+
+odat.py all -s <FQDN/IP>
+# Performs enumeration and testing of Oracle Database services.
+
+sqlplus <user>/<pass>@<FQDN/IP>/<db>
+# Connects to an Oracle database using the supplied credentials.
+
+
+# ==================== IPMI — 623/udp ====================
+
+msf ipmi_dumphashes
+# Dumps IPMI hashes using Metasploit.
+
+
+# ==================== Rsync — 873/tcp ====================
+
+nc -nv <target> 873
+# Connects to the Rsync service.
+
+#list
+# Lists available Rsync modules when interacting with the service.
+
+rsync --list-only rsync://<target>/<share>
+# Lists files and directories in an Rsync share.
+
+
+# ==================== R-SERVICES — 512-514/tcp ====================
+
+rlogin <target> -l <user>
+# Connects to the target using rlogin.
+
+rwho
+# Displays users currently logged into systems using R-Services.
+
+rusers -al <target>
+# Enumerates users connected to the target.
+
+
+# ==================== RDP — 3389/tcp ====================
+
+xfreerdp /u:<user> /p:<pass> /v:<target>
+# Connects to the target using RDP.
+
+
+# ==================== WinRM — 5985/5986 ====================
+
+evil-winrm -i <target> -u <user> -p <pass>
+# Connects to the target through Windows Remote Management.
+
+
+# ==================== WMI — 135/tcp + Dynamic Ports ====================
+
+wmiexec.py user:pass@<target> "cmd"
+# Executes a command on the target through WMI.
