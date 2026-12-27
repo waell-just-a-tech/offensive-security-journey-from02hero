@@ -116,7 +116,7 @@ waybackurls <domain>
 # Retrieves URLs historically collected by the Wayback Machine.
 
 katana -u https://example.com -d 3 -jc
-# for crawling and spidring 
+# for crawling and spidering 
 
 gau <domain>
 # Retrieves known URLs for the domain from multiple public sources including web archives.
